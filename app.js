@@ -2,7 +2,7 @@ const $=id=>document.getElementById(id),local=document.documentElement.dataset.m
 const places={'Home Base':[26.37173366,-80.10434389],'Station 1':[26.37323317,-80.10054588],'Station 2':[26.37014762,-80.10606050]},names=Object.keys(places);
 const map=L.map('map',{attributionControl:true}),tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'});
 $('tiles').onclick=()=>{if(map.hasLayer(tiles))map.removeLayer(tiles);else tiles.addTo(map);$('tiles').textContent=map.hasLayer(tiles)?'Diagram':'Street map'}
-function fit(){map.invalidateSize();map.fitBounds(Object.values(places),{padding:[60,48]})}
+function fit(){map.invalidateSize({pan:false});map.fitBounds(Object.values(places),{padding:[35,45],maxZoom:17})}
 function show(i){
  tabs.forEach((t,j)=>t.classList.toggle('active',i===j));document.querySelectorAll('section').forEach((s,j)=>s.hidden=j!==i)
  if(i===0)fit()
@@ -11,12 +11,13 @@ function show(i){
 }
 tabs.forEach((t,i)=>t.onclick=()=>show(i))
 function add(parent,tag,msg,fn){const e=document.createElement(tag);e.textContent=msg;if(fn)e.onclick=fn;parent.append(e);return e}
-for(const name of names){
+function addStation(name){
  for(const key of ['origin','dest'])$(key).add(new Option(name,name))
  const go=()=>{$('dest').value=name;calc();show(0)}
  L.circleMarker(places[name],{color:'#ffe2ad',weight:2,fillColor:'#ffb445',fillOpacity:1,radius:8}).addTo(map).bindTooltip(name,{permanent:true,direction:'bottom'}).on('click',go)
  const a=add($('points'),'article','');add(a,'h2',name);add(a,'p',places[name].map(x=>x.toFixed(5)).join(', '));add(a,'button','Plan walk →',go)
 }
+names.forEach(addStation)
 fit()
 const leg=L.polyline([],{color:'#57efc0',weight:4,dashArray:'6 9'}).addTo(map).bringToBack()
 $('dest').value='Station 1'
@@ -80,9 +81,57 @@ cmds.forEach(c=>add($('cmds'),'button',c,()=>send(c)))
 document.querySelector('form').onsubmit=e=>{e.preventDefault();const input=document.querySelector('input');send(input.value);input.value=''}
 add($('feed'),'div','Jarvis  /  Practice mode. Pick a quick command below.')
 show(local?5:0)
+if(!local){tiles.addTo(map);$('tiles').textContent='Diagram'}
+requestAnimationFrame(()=>requestAnimationFrame(fit))
+window.addEventListener('load',fit)
+document.fonts?.ready.then(()=>{if(tabs[0].classList.contains('active'))fit()})
+$('recenter').onclick=fit
+tiles.on('tileerror',()=>{$('mapNote').textContent='Street tiles unavailable. Station pins and walking estimates still work. Use Diagram for the offline view.'})
+
+window.addEventListener('resize',()=>{if(tabs[0].classList.contains('active'))fit()})
+
 
 function usDistance(m){
  const feet=Math.round(m/0.3048), miles=m/1609.344
  const ft=feet.toLocaleString('en-US')+' ft',mi=miles.toFixed(2)+' mi'
  return feet<100?ft:miles<1?ft+' ('+mi+')':mi
 }
+let preview
+$('plot').onsubmit=e=>{
+ e.preventDefault()
+ const parts=$('pair').value.trim().split(/\s*,\s*|\s+/)
+ const [lat,lon]=parts.map(Number)
+ if(parts.length!==2||parts.some(x=>!/^[-+]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(x))||Math.abs(lat)>90||Math.abs(lon)>180){
+ $('plotStatus').textContent='Enter decimal latitude and longitude within ±90 and ±180.';return
+ }
+ if(preview)preview.remove()
+ show(0);map.setView([lat,lon],16)
+ preview=L.circleMarker([lat,lon],{radius:10,color:'#68edcb'}).addTo(map)
+ const content=document.createElement('div')
+ add(content,'p',lat.toFixed(5)+', '+lon.toFixed(5))
+ add(content,'button','Save demo waypoint',()=>{
+  const name=(prompt('Name the waypoint','Demo Checkpoint')||'').trim().slice(0,40)
+  if(!name||Object.hasOwn(places,name)||name==='__proto__')return
+  places[name]=[lat,lon];names.push(name);addStation(name)
+  preview.remove();preview=null;$('dest').value=name;calc();fit()
+ })
+ add(content,'button','Clear preview',()=>{preview.remove();preview=null;fit()})
+ preview.bindPopup(content).openPopup()
+}
+const readings=[3,5,4,8,6,9,7,4,6,8,7,5]
+$('signalDemo').innerHTML='<h2>Mean '+(readings.reduce((a,b)=>a+b)/readings.length).toFixed(1)+' dB</h2><svg viewBox="0 0 360 130" role="img" aria-label="Simulated SNR readings over time"><polyline fill="none" stroke="#65eac1" stroke-width="3" points="'+readings.map((v,i)=>(10+30*i)+','+(115-v*10)).join(' ')+'"/></svg><p>'+readings.length+' example packets · range '+Math.min(...readings)+'–'+Math.max(...readings)+' dB. No live radio connected.</p>'
+function pay(){
+ const h=$('demoHours'),w=$('demoWage')
+ if(!h.checkValidity()||!w.checkValidity()||!h.value||!w.value){$('demoPay').textContent='Enter valid hours and wage.';$('demoBreakdown').textContent='';return}
+ const regular=Math.min(40,+h.value),ot=Math.max(0,+h.value-40)
+ const cash=x=>x.toLocaleString('en-US',{style:'currency',currency:'USD'})
+ $('demoPay').textContent=cash((regular+1.5*ot)*w.value)+' gross'
+ $('demoBreakdown').textContent=regular+' regular hours · '+ot+' overtime hours at '+cash(1.5*w.value)+'/hr'
+}
+$('demoHours').oninput=$('demoWage').oninput=pay;pay()
+
+document.querySelectorAll('#coordinateExamples button').forEach(b=>b.onclick=()=>{
+ $('pair').value=b.dataset.pair
+ $('plotStatus').textContent=b.textContent+' loaded. Choose Preview on map.'
+ $('pair').focus()
+})

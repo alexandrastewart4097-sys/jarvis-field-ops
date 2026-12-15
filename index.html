@@ -1,10 +1,10 @@
 <!doctype html><html lang="en" data-mode="demo"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Jarvis | Field operations</title>
 <link rel="stylesheet" href="leaflet.css"><link rel="stylesheet" href="style.css">
 <header><div><b>◉</b> JARVIS <small>/ TEAMMESH</small></div><small id="mode">CAMPUS DEMO</small></header>
-<nav><button>Dispatch</button><button>Crew clock</button><button>Messages</button><button>Stations</button><button>About</button><button id="live" hidden>Live radio & map ↗</button></nav>
+<nav><button>Dispatch</button><button>Crew clock</button><button>Messages</button><button>Stations</button><button>About</button><button id="live" hidden>Live radio & map ↗</button><button>Coordinates</button><button>Signal</button><button>Payroll</button></nav>
 <main>
 <section><div class="row"><div><small>01 / FIELD OPERATIONS</small><h1>Campus dispatch</h1></div><span>FAU · Boca Raton</span></div>
-<div class="grid"><article class="mapbox"><div id="map"></div><div class="row"><span>Saved campus points · direct distance</span><button id="tiles">Street map</button></div></article>
+<div class="grid"><article class="mapbox"><div id="map"></div><div class="row"><span>Saved campus points · direct distance</span><button id="tiles">Diagram</button><button id="recenter">Fit campus</button></div><p id="mapNote" role="status"></p></article>
 <article><small>WALKING ESTIMATE</small><h2 id="metric"></h2><p id="direction"></p>
 <label>From<select id="origin"></select></label><label>To<select id="dest"></select></label>
 <label>Walking pace<select id="pace"><option value="2">Easy · 2 mph</option><option value="3" selected>Normal · 3 mph</option><option value="4">Brisk · 4 mph</option></select></label>
@@ -12,7 +12,29 @@
 <section hidden><small>02 / ATTENDANCE</small><h1>Crew clock</h1><p id="note"></p><div id="crew" class="cards"></div><article><div class="row"><h2>Shift history</h2><button id="reset">Clear demo shifts</button></div><div id="history"></div></article></section>
 <section hidden><small>03 / COMMUNICATIONS</small><h1>Messages</h1><p>Practice as Lily from the selected starting station. This simulator does not send radio traffic.</p><article><div id="feed" aria-live="polite"></div><form><input required maxlength="140" placeholder="Try: eta Station 1" aria-label="Command"><button class="primary">Send</button></form><div id="cmds"></div></article></section>
 <section hidden><small>04 / FIELD DIRECTORY</small><h1>Stations</h1><div id="points" class="cards"></div><p>Choose a destination to compare walking estimates. These are fixed FAU reference points.</p></section>
-<section hidden><small>05 / MAP 2192 · ALEXANDRA STEWART</small><h1>When cell service drops</h1><p>How can a field team check in, share a position and find the nearest station?</p><div class="cards"><article><small>FIELD</small><h2>LilyGO T-Deck Plus</h2>GPS and text travel over LoRa using Meshtastic. The phone configures the radio.</article><article><small>BASE</small><h2>Heltec + Mac</h2>Python handles commands locally. ELIZA handles general chat. The radio link works without cell service.</article><article><small>ANALYSIS</small><h2>Distance & time</h2>Haversine distance uses Earth's radius and two positions. The nearest station minimizes that distance. At 3 mph, divide feet by 264 to get minutes.</article></div><article><h2>What I learned</h2>A fresh message can carry an old location. Last contact and GPS fix time measure different things. The street map and online walking routes need internet; the campus diagram and distance math do not.</article></section>
+<section hidden><small>MAP 2192 · ALEXANDRA STEWART</small><h1>How Jarvis Field Ops works</h1><p>When a crew is beyond cell coverage, how can someone check in, share a position, or find the next station? Jarvis Field Ops connects handheld radios to a laptop dashboard for those everyday tasks.</p>
+<article><small>FOLLOW ONE CHECK-IN</small><h2>From the field to the site trailer</h2><p>A worker types <code>clock in</code> on a handheld radio. That message travels over LoRa to a receiver at the site trailer, even without cell service. The receiver passes it to a laptop, where Jarvis records the shift and sends a confirmation back.</p><p>LilyGO → LoRa → Heltec → USB → Jarvis on Mac</p></article>
+<h2>The parts and what they do</h2><div class="cards">
+<article><h2>LoRa</h2><p>The radio link sends small packets without Wi-Fi or cell towers. It encodes data using chirps that sweep across frequencies. LoRa trades speed for range, which makes it useful for short text and position updates.</p></article>
+<article><h2>Meshtastic</h2><p>The open-source firmware on the radios handles messages and position packets. Radios can talk directly or relay packets through compatible nodes. The phone app can control a paired radio over Bluetooth; it shares that radio’s identity.</p></article>
+<article><h2>LilyGO T-Deck Plus</h2><p>The handheld field radio runs Meshtastic on an ESP32-S3. Its keyboard and screen handle messages, and its GPS provides coordinates. A recent message can still arrive with an older position on record.</p></article>
+<article><h2>Heltec</h2><p>The base radio also runs Meshtastic. It receives and transmits LoRa packets and connects to the laptop over USB serial.</p></article>
+<article><h2>Jarvis and the dashboard</h2><p>My Python program interprets commands, saves shift punches locally, and serves the live dashboard. The browser uses HTML, CSS, JavaScript, and Leaflet. Core commands use programmed rules; ELIZA is the chat fallback.</p></article>
+</div><h2>From measurements to decisions</h2><div class="cards">
+<article><h2>Navigation</h2><p>Use two sets of coordinates to estimate straight-line distance and compass bearing. Divide distance by walking speed to estimate time. At 3 mph, that’s 264 feet per minute. A real path can be longer.</p></article>
+<article><h2>Data freshness</h2><p>Last radio contact, GPS fix age, and battery report age answer different questions. A recent message confirms contact; it doesn’t prove that the position or battery reading is current.</p></article>
+<article><h2>Timekeeping</h2><p>Pair clock-in and clock-out events to calculate hours. The sample pay rule applies the base rate to the first 40 hours in a week and 1.5× after that. At $58/hour, a 45-hour sample week comes to $2,755 gross.</p></article></div>
+<article><small>IN PLAIN ENGLISH</small><h2>The base radio receives it. Jarvis acts on it.</h2><p>The Heltec gets the message to the laptop. Jarvis figures out what the message means and turns it into a map pin, a walking estimate, or a timecard entry.</p><p><strong>You’re viewing the public simulator.</strong> It runs in your browser with demo data. The live radio system runs separately on my Mac.</p></article></section>
 <section hidden><iframe title="Original live Jarvis dashboard"></iframe></section>
+<section hidden><small>FIELD INTAKE · SIMULATOR</small><h1>Plot coordinates</h1><article><form id="plot"><input id="pair" aria-label="Latitude, longitude" placeholder="26.3720, -80.1020" required><button>Preview on map</button></form><p id="plotStatus" role="status"></p>
+<p>Type your own latitude and longitude, or tap an example to fill the box. Choose <b>Preview on map</b>, then <b>Save demo waypoint</b> in the popup to name it. Try it as your destination in Dispatch and change the walking speed. Your waypoint stays in this session; it does not change anyone else's map.</p>
+<h2>Try one of these</h2>
+<div id="coordinateExamples">
+<button type="button" data-pair="26.37200, -80.10200">Campus checkpoint</button>
+<button type="button" data-pair="26.37460, -80.10165">North campus point</button>
+<button type="button" data-pair="26.37173, -80.45000">Everglades West</button>
+</div><p class="coord-note">Everglades West is a plotting example. Use a campus point for a realistic walking estimate.</p></article></section>
+<section hidden><small>SIMULATED TELEMETRY</small><h1>Signal history</h1><article id="signalDemo"></article></section>
+<section hidden><small>FICTIONAL PAYROLL · WEEKLY ESTIMATE</small><h1>Overtime calculator</h1><article><label>Hours worked<input id="demoHours" type="number" min="0" max="168" value="45"></label> <label>Hourly wage ($)<input id="demoWage" type="number" min="0" max="9999" value="58" step="0.01"></label><h2 id="demoPay"></h2><p id="demoBreakdown"></p><p>First 40 hours at base rate, additional hours at 1.5×. Gross before deductions.</p></article></section>
 <footer>Alexandra Stewart &nbsp; / &nbsp; Mathematics of Data Science &nbsp; / &nbsp; FAU</footer></main>
 <script src="leaflet.js"></script><script src="app.js"></script></html>
