@@ -96,7 +96,23 @@ function usDistance(m){
  const ft=feet.toLocaleString('en-US')+' ft',mi=miles.toFixed(2)+' mi'
  return feet<100?ft:miles<1?ft+' ('+mi+')':mi
 }
-let preview
+let preview,dropping=false
+function dropMode(on){
+ dropping=on
+ $('dropPin').setAttribute('aria-pressed',String(on))
+ $('dropPin').textContent=on?'Cancel pin':'Drop a pin'
+ map.getContainer().style.cursor=on?'crosshair':''
+}
+$('dropPin').onclick=()=>{
+ dropMode(!dropping)
+ $('pinNote').textContent=dropping?'Tap a spot on the map to preview your waypoint.':'Pin mode off.'
+}
+map.on('click',e=>{
+ if(!dropping)return
+ dropMode(false)
+ showPreview(e.latlng.lat,e.latlng.lng,false)
+})
+
 $('plot').onsubmit=e=>{
  e.preventDefault()
  const parts=$('pair').value.trim().split(/\s*,\s*|\s+/)
@@ -104,8 +120,13 @@ $('plot').onsubmit=e=>{
  if(parts.length!==2||parts.some(x=>!/^[-+]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(x))||Math.abs(lat)>90||Math.abs(lon)>180){
  $('plotStatus').textContent='Enter decimal latitude and longitude within ±90 and ±180.';return
  }
+ showPreview(lat,lon,true)
+}
+function showPreview(lat,lon,recenter){
  if(preview)preview.remove()
- show(0);map.setView([lat,lon],16)
+ if(recenter){show(0);map.setView([lat,lon],16)}
+ $('pinNote').textContent='Preview only. Save it to use in the distance planner.'
+
  preview=L.circleMarker([lat,lon],{radius:10,color:'#68edcb'}).addTo(map)
  const content=document.createElement('div')
  add(content,'p',lat.toFixed(5)+', '+lon.toFixed(5))
@@ -113,9 +134,9 @@ $('plot').onsubmit=e=>{
   const name=(prompt('Name the waypoint','Demo Checkpoint')||'').trim().slice(0,40)
   if(!name||Object.hasOwn(places,name)||name==='__proto__')return
   places[name]=[lat,lon];names.push(name);addStation(name)
-  preview.remove();preview=null;$('dest').value=name;calc();fit()
+  preview.remove();preview=null;$('dest').value=name;calc();fit();$('pinNote').textContent=name+' saved as your destination for this session.'
  })
- add(content,'button','Clear preview',()=>{preview.remove();preview=null;fit()})
+ add(content,'button','Clear preview',()=>{preview.remove();preview=null;fit();$('pinNote').textContent='Preview cleared.'})
  preview.bindPopup(content).openPopup()
 }
 const readings=[3,5,4,8,6,9,7,4,6,8,7,5]

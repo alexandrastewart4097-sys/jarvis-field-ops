@@ -4,7 +4,7 @@
 <nav><button>Dispatch</button><button>Crew clock</button><button>Messages</button><button>Stations</button><button>About</button><button id="live" hidden>Live radio & map ↗</button><button>Coordinates</button><button>Signal</button><button>Payroll</button></nav>
 <main>
 <section><div class="row"><div><small>01 / FIELD OPERATIONS</small><h1>Campus dispatch</h1></div><span>FAU · Boca Raton</span></div>
-<div class="grid"><article class="mapbox"><div id="map"></div><div class="row"><span>Saved campus points · direct distance</span><button id="tiles">Diagram</button><button id="recenter">Fit campus</button></div><p id="mapNote" role="status"></p></article>
+<div class="grid"><article class="mapbox"><div id="map"></div><div class="row"><span>Saved campus points · direct distance</span><button id="tiles">Diagram</button><button id="recenter">Fit campus</button><button id="dropPin" type="button" aria-pressed="false">Drop a pin</button></div><p id="pinNote" role="status">Try it: drop a pin, name it, and compare walking times.</p><p id="mapNote" role="status"></p></article>
 <article><small>WALKING ESTIMATE</small><h2 id="metric"></h2><p id="direction"></p>
 <label>From<select id="origin"></select></label><label>To<select id="dest"></select></label>
 <label>Walking pace<select id="pace"><option value="2">Easy · 2 mph</option><option value="3" selected>Normal · 3 mph</option><option value="4">Brisk · 4 mph</option></select></label>
