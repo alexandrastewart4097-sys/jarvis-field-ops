@@ -1,0 +1,18 @@
+<!doctype html><html lang="en" data-mode="demo"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Jarvis | Field operations</title>
+<link rel="stylesheet" href="leaflet.css"><link rel="stylesheet" href="style.css">
+<header><div><b>◉</b> JARVIS <small>/ TEAMMESH</small></div><small id="mode">CAMPUS DEMO</small></header>
+<nav><button>Dispatch</button><button>Crew clock</button><button>Messages</button><button>Stations</button><button>About</button><button id="live" hidden>Live radio & map ↗</button></nav>
+<main>
+<section><div class="row"><div><small>01 / FIELD OPERATIONS</small><h1>Campus dispatch</h1></div><span>FAU · Boca Raton</span></div>
+<div class="grid"><article class="mapbox"><div id="map"></div><div class="row"><span>Saved campus points · direct distance</span><button id="tiles">Street map</button></div></article>
+<article><small>WALKING ESTIMATE</small><h2 id="metric"></h2><p id="direction"></p>
+<label>From<select id="origin"></select></label><label>To<select id="dest"></select></label>
+<label>Walking pace<select id="pace"><option value="2">Easy · 2 mph</option><option value="3" selected>Normal · 3 mph</option><option value="4">Brisk · 4 mph</option></select></label>
+<p>Distance ÷ pace. The dotted line ignores paths and obstacles.</p></article></div></section>
+<section hidden><small>02 / ATTENDANCE</small><h1>Crew clock</h1><p id="note"></p><div id="crew" class="cards"></div><article><div class="row"><h2>Shift history</h2><button id="reset">Clear demo shifts</button></div><div id="history"></div></article></section>
+<section hidden><small>03 / COMMUNICATIONS</small><h1>Messages</h1><p>Practice as Lily from the selected starting station. This simulator does not send radio traffic.</p><article><div id="feed" aria-live="polite"></div><form><input required maxlength="140" placeholder="Try: eta Station 1" aria-label="Command"><button class="primary">Send</button></form><div id="cmds"></div></article></section>
+<section hidden><small>04 / FIELD DIRECTORY</small><h1>Stations</h1><div id="points" class="cards"></div><p>Choose a destination to compare walking estimates. These are fixed FAU reference points.</p></section>
+<section hidden><small>05 / MAP 2192 · ALEXANDRA STEWART</small><h1>When cell service drops</h1><p>How can a field team check in, share a position and find the nearest station?</p><div class="cards"><article><small>FIELD</small><h2>LilyGO T-Deck Plus</h2>GPS and text travel over LoRa using Meshtastic. The phone configures the radio.</article><article><small>BASE</small><h2>Heltec + Mac</h2>Python handles commands locally. ELIZA handles general chat. The radio link works without cell service.</article><article><small>ANALYSIS</small><h2>Distance & time</h2>Haversine distance uses Earth's radius and two positions. The nearest station minimizes that distance. At 3 mph, divide feet by 264 to get minutes.</article></div><article><h2>What I learned</h2>A fresh message can carry an old location. Last contact and GPS fix time measure different things. The street map and online walking routes need internet; the campus diagram and distance math do not.</article></section>
+<section hidden><iframe title="Original live Jarvis dashboard"></iframe></section>
+<footer>Alexandra Stewart &nbsp; / &nbsp; Mathematics of Data Science &nbsp; / &nbsp; FAU</footer></main>
+<script src="leaflet.js"></script><script src="app.js"></script></html>
